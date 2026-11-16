@@ -14,23 +14,29 @@
 <meta name="apple-mobile-web-app-title" content="Handover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
+  @font-face{
+    font-family:'Lexend';
+    src:local('Lexend'), url('fonts/lexend-latin-wght-normal.woff2') format('woff2');
+    font-weight:100 900; font-style:normal; font-display:swap;
+  }
   :root{
     --teal:#47D7AC;
     --orange:#FDAA63;
     --purple:#7566A0;
     --sky:#99D6EA;
-    --ink:#0B0B0C;
+    --ink:#000000;
     --pale:#F1EB9C;
     --gold:#FFD637;
     --paper:#FFFFFF;
     --line:#E7E5DE;
     --wash:#FAFAF7;
-    --shadow: 0 1px 2px rgba(11,11,12,.04), 0 6px 16px rgba(11,11,12,.05);
+    --muted:#6B685D;
+    --shadow: 0 1px 2px rgba(0,0,0,.04), 0 6px 16px rgba(0,0,0,.05);
     --radius: 14px;
-    --font-display:'Lexend', system-ui, sans-serif;
-    --font-body:'Lexend', system-ui, sans-serif;
+    --font-display:'Lexend', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+    --font-body:'Lexend', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
     --font-mono:'IBM Plex Mono', ui-monospace, monospace;
   }
   *{box-sizing:border-box;}
@@ -73,12 +79,14 @@
     position:sticky; top:0; z-index:10;
     display:flex; align-items:center; gap:14px; flex-wrap:wrap; row-gap:10px;
     padding:14px 0 12px;
-    background:rgba(250,250,247,.9);
+    background:rgba(255,255,255,.93);
     backdrop-filter:blur(10px);
     -webkit-backdrop-filter:blur(10px);
-    border-bottom:1px solid var(--line);
+    border-top:5px solid;
+    border-image:linear-gradient(90deg,var(--teal) 0 25%,var(--orange) 25% 50%,var(--purple) 50% 75%,var(--sky) 75% 100%) 1;
+    box-shadow:0 1px 0 var(--line);
   }
-  .logo{width:40px; height:40px; flex:0 0 auto;}
+  .logo{width:44px; height:44px; flex:0 0 auto;}
   .logo svg{width:100%; height:100%; display:block;}
   .brand{display:flex; flex-direction:column; line-height:1.05;}
   .brand .kicker{
@@ -111,6 +119,8 @@
   }
   .btn.primary{background:var(--ink); color:#fff; border-color:var(--ink);}
   .btn.primary:hover{background:var(--purple); border-color:var(--purple);}
+  .btn.teal{background:var(--teal); border-color:var(--teal);}
+  .btn.teal:hover{background:var(--ink); color:#fff; border-color:var(--ink);}
   .btn.ghost{background:transparent;}
   .btn svg{width:15px; height:15px; flex:0 0 auto;}
   header .actions{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-left:8px;}
@@ -376,7 +386,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
       Download PDF
     </button>
-    <button class="btn primary" id="exportBtn" title="Copy a formatted summary to paste into an email">
+    <button class="btn teal" id="exportBtn" title="Copy a formatted summary to paste into an email">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
       <span id="exportBtnLabel">Copy for email</span>
     </button>
