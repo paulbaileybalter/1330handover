@@ -17,7 +17,7 @@
       // This must be the Namespace ID (a long hex string), NOT the namespace's
       // display name — find it on Workers & Pages → KV → click the namespace →
       // copy the ID shown there (it looks nothing like the name you gave it).
-      "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+      "id": "c524db0a8ced4cfab96c67aa47fcd200"
     }
   ],
   "observability": {
