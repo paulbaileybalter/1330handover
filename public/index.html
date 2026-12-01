@@ -963,21 +963,75 @@
 
   function buildEmailHtml(){
     var workloadLabel = {consistent:'Consistent', busy:'Going to be busy'}[state.workload.status];
-    var FONT = "Lexend, Arial, Helvetica, sans-serif";
-    var MONO = "'Courier New', Courier, monospace";
+    var FONT = "font-family:'Lexend','Segoe UI',Helvetica,Arial,sans-serif;";
 
-    var p = 'style="font-family:'+FONT+';font-size:13px;line-height:1.55;margin:0;color:#0B0B0C;white-space:pre-wrap;"';
-    var muted = 'style="font-family:'+FONT+';font-size:13px;line-height:1.55;margin:0;color:#9c9887;font-style:italic;"';
-
-    function card(title, barColor, innerHtml){
-      return ''
-        + '<div style="border:1px solid #E7E5DE;border-radius:12px;overflow:hidden;margin:0 0 14px;background:#ffffff;">'
-        + '<div style="height:4px;line-height:4px;font-size:0;background-color:'+barColor+';">&nbsp;</div>'
-        + '<div style="padding:12px 16px 14px;">'
-        + '<div style="font-family:'+FONT+';font-size:12.5px;font-weight:700;color:#0B0B0C;margin:0 0 8px;letter-spacing:.01em;">'+escapeHtml(title)+'</div>'
-        + innerHtml
-        + '</div></div>';
+    /* ---- Balter Team Leader Checklist look-alike helpers ---- */
+    var EM = {
+      teal:    { tint: "#47D7AC", ink: "#1E9C78" },
+      apricot: { tint: "#FDAA63", ink: "#D9701C" },
+      purple:  { tint: "#7566A0", ink: "#7566A0" },
+      sky:     { tint: "#99D6EA", ink: "#3F9DBD" },
+      gold:    { tint: "#FFD637", ink: "#9A7B00" },
+      black:   { tint: "#000000", ink: "#000000" }
+    };
+    function emMix(hex, a){ // blend a colour onto white — email clients don't reliably support rgba()
+      var r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+      function m(c){ return Math.round(c*a + 255*(1-a)); }
+      return '#'+[m(r),m(g),m(b)].map(function(x){ return (x<16?'0':'')+x.toString(16); }).join('');
     }
+    function emLabel(t){
+      return '<div style="'+FONT+'font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:#6B685D;font-weight:600;line-height:1.3;">'+t+'</div>';
+    }
+    function emChip(t, bg, fg){
+      return '<span style="'+FONT+'display:inline-block;font-size:12.5px;font-weight:600;color:'+(fg||'#000000')+';background:'+(bg||'#F3F1EA')+';border-radius:999px;padding:5px 12px;white-space:nowrap;">'+escapeHtml(t)+'</span>';
+    }
+    function emSolidBar(c){
+      return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;"><tr><td height="4" bgcolor="'+c+'" style="height:4px;line-height:4px;font-size:0;background:'+c+';">&nbsp;</td></tr></table>';
+    }
+    function emCard(bar, inner){
+      return '<tr><td style="padding:0 0 16px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:separate;border-spacing:0;border:1px solid #E7E5DE;border-radius:14px;background:#ffffff;">'
+        + '<tr><td style="padding:0;font-size:0;line-height:0;border-radius:14px 14px 0 0;overflow:hidden;">'+bar+'</td></tr>'+inner+'</table></td></tr>';
+    }
+    // A section card: rounded number tile + small-caps hint + title + optional count chip, then the body.
+    function emSection(key, tile, kicker, title, chip, body){
+      var c = EM[key];
+      var head = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;"><tr>'
+        + '<td width="48" valign="middle" style="width:48px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
+        + '<td width="36" height="36" align="center" valign="middle" bgcolor="'+emMix(c.tint,.22)+'" style="width:36px;height:36px;background:'+emMix(c.tint,.22)+';border-radius:12px;'+FONT+'font-size:13px;font-weight:700;color:'+c.ink+';">'+escapeHtml(tile)+'</td>'
+        + '</tr></table></td>'
+        + '<td valign="middle"><div style="'+FONT+'font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:#6B685D;font-weight:500;line-height:1.3;">'+escapeHtml(kicker)+'</div>'
+        + '<div style="'+FONT+'font-size:17px;font-weight:700;color:#000000;line-height:1.25;">'+escapeHtml(title)+'</div></td>'
+        + (chip ? '<td align="right" valign="middle">'+emChip(chip)+'</td>' : '')
+        + '</tr></table>';
+      var inner = '<tr><td style="padding:16px 22px 4px 22px;">'+head+'</td></tr>'
+        + '<tr><td style="padding:10px 22px 20px 22px;">'+body+'</td></tr>';
+      return emCard(emSolidBar(c.tint), inner);
+    }
+    // Freeform note text (Safety, Lab, Packaging, Production, Maintenance, Comments).
+    function emText(t){
+      return '<div style="'+FONT+'font-size:14px;line-height:1.5;color:#000000;">'+escapeHtml(t).replace(/\n/g,'<br>')+'</div>';
+    }
+    // Bulleted list (Prioritized tasks).
+    function emList(items, bulletColor){
+      var h = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;">';
+      items.forEach(function(t, i){
+        var bt = i===0 ? '' : 'border-top:1px solid #E7E5DE;';
+        h += '<tr><td width="18" valign="top" style="width:18px;padding:11px 0;'+bt+FONT+'font-size:14px;line-height:1.45;color:'+bulletColor+';font-weight:700;">&bull;</td>'
+          + '<td valign="top" style="'+FONT+'padding:11px 0;'+bt+'font-size:14px;line-height:1.45;color:#000000;">'+t+'</td></tr>';
+      });
+      return h + '</table>';
+    }
+    // Grey info panel of label/value cells (header meta row).
+    function emPanel(cells, marginTop){
+      var w = Math.floor(100/cells.length);
+      var h = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:separate;background:#FAFAF7;border:1px solid #E7E5DE;border-radius:12px;margin-top:'+(marginTop==null?14:marginTop)+'px;"><tr>';
+      cells.forEach(function(c){
+        h += '<td width="'+w+'%" valign="top" style="width:'+w+'%;padding:12px 16px;">'+emLabel(escapeHtml(c[0]))
+          + '<div style="'+FONT+'font-size:15px;font-weight:600;color:#000000;padding-top:3px;line-height:1.35;">'+(c[1] || '<span style="color:#B1AE9F;">&mdash;</span>')+'</div></td>';
+      });
+      return h + '</tr></table>';
+    }
+    function emCount(n, one, many){ return n+' '+(n===1?one:many); }
 
     var checkedTasks = TASK_TYPES
       .map(function(t){ return {label:t.label, task: state.priorityTasks[t.key] || {checked:false, notes:""}}; })
@@ -985,93 +1039,93 @@
 
     var taskItems = checkedTasks.map(function(x){
       var notes = x.task.notes ? ' — '+escapeHtml(x.task.notes) : '';
-      return '<div style="font-family:'+FONT+';font-size:13px;line-height:1.7;margin:0;color:#0B0B0C;">'
-        + '<span style="color:#1f7a5c;font-weight:700;">&#10003;</span> <strong>'+escapeHtml(x.label)+'</strong>'+notes+'</div>';
-    }).join('');
+      return '<strong>'+escapeHtml(x.label)+'</strong>'+notes;
+    });
 
     var presentAttendees = (state.attendance||[]).filter(function(pers){ return pers.present; });
     var attendanceItems = presentAttendees.map(function(pers){
-      return '<span style="display:inline-block;background:#e7f9f3;border:1.5px solid #47D7AC;color:#14523d;'
-        + 'border-radius:999px;padding:5px 11px;margin:0 6px 6px 0;font-family:'+FONT+';font-size:12px;font-weight:600;">'
+      return '<span style="display:inline-block;background:'+emMix('#47D7AC',.18)+';border:1.5px solid #47D7AC;color:#14523d;'
+        + 'border-radius:999px;padding:5px 11px;margin:0 6px 6px 0;'+FONT+'font-size:12px;font-weight:600;">'
         + escapeHtml(pers.name)+'</span>';
     }).join('');
 
-    var metaHtml = ''
-      + '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 14px;">'
-      + '<tr>'
-      + metaCell('Lead', state.lead) + metaCell('Date', state.date)
-      + metaCell('Start', state.start) + metaCell('Finish', state.finish)
-      + '</tr>'
-      + '<tr><td colspan="4" style="padding-top:8px;">'
-      + metaCellPlain('Daily Physchem Discussion', state.physchemDiscussion ? 'Yes' : 'No')
-      + '</td></tr>'
-      + '</table>';
+    var physchemPill = state.physchemDiscussion
+      ? emChip('Yes', '#47D7AC')
+      : emChip('No', '#F3F1EA');
 
-    function metaCell(label, value){
-      return '<td style="padding:0 18px 0 0;font-family:'+FONT+';">'
-        + '<div style="font-family:'+MONO+';font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#7a776c;">'+label+'</div>'
-        + '<div style="font-family:'+FONT+';font-size:14px;font-weight:600;color:#0B0B0C;">'+escapeHtml(value||'—')+'</div>'
-        + '</td>';
-    }
-
-    function metaCellPlain(label, value){
-      return '<div style="font-family:'+MONO+';font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#7a776c;">'+label+'</div>'
-        + '<div style="font-family:'+FONT+';font-size:14px;font-weight:600;color:#0B0B0C;">'+escapeHtml(value)+'</div>';
-    }
-
-    var LOGO_B64 = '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';
-    var logoSvg = '<img src="data:image/png;base64,'+LOGO_B64+'" width="34" height="34" alt="" style="display:block;border:0;">';
-
-    var headerHtml = ''
-      + '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 12px;">'
-      + '<tr>'
-      + '<td width="42" valign="middle" style="padding-right:10px;">'+logoSvg+'</td>'
-      + '<td valign="middle">'
-      + '<div style="font-family:'+MONO+';font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#7566A0;font-weight:700;margin-bottom:2px;">Balter Brewing</div>'
-      + '<div style="font-family:'+FONT+';font-size:21px;font-weight:700;color:#0B0B0C;">13:30 Handover Meeting</div>'
-      + '</td>'
+    var metaHtml = emPanel([
+      ['Lead', state.lead ? escapeHtml(state.lead) : null],
+      ['Date', state.date ? escapeHtml(state.date) : null],
+      ['Start', state.start ? escapeHtml(state.start) : null],
+      ['Finish', state.finish ? escapeHtml(state.finish) : null]
+    ], 12)
+      + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:separate;background:#FAFAF7;border:1px solid #E7E5DE;border-radius:12px;margin-top:10px;"><tr>'
+      + '<td valign="middle" style="padding:12px 16px;">'+emLabel('Daily Physchem Discussion')+'</td>'
+      + '<td align="right" valign="middle" style="padding:12px 16px;">'+physchemPill+'</td>'
       + '</tr></table>';
 
-    var sections = '';
+    var LOGO_B64 = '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';
+    var logoSvg = '<img src="data:image/png;base64,'+LOGO_B64+'" width="48" height="48" alt="Balter Brewing" style="display:block;border:0;width:48px;height:48px;">';
+
+    var h = '';
+    h += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;background:#ffffff;"><tr><td align="center" style="padding:0;">';
+    h += '<table role="presentation" width="680" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:680px;border-collapse:collapse;'+FONT+'color:#000000;">';
+
+    /* ---- Header card: 4-colour stripe, logo + title, meta panel ---- */
+    var stripe = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;"><tr>'
+      + ['#47D7AC','#FDAA63','#7566A0','#99D6EA'].map(function(c){
+          return '<td width="25%" height="5" bgcolor="'+c+'" style="width:25%;height:5px;line-height:5px;font-size:0;background:'+c+';">&nbsp;</td>';
+        }).join('') + '</tr></table>';
+    var head = '<tr><td style="padding:18px 22px 4px 22px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
+      + '<td width="52" valign="middle" style="width:52px;">'+logoSvg+'</td>'
+      + '<td valign="middle" style="padding-left:12px;"><div style="'+FONT+'font-size:10.5px;letter-spacing:2px;text-transform:uppercase;color:#7566A0;font-weight:600;line-height:1.2;">Balter Brewing</div>'
+      + '<div style="'+FONT+'font-size:21px;font-weight:700;color:#000000;line-height:1.2;padding-top:3px;">13:30 Handover Meeting</div></td>'
+      + '</tr></table></td></tr>'
+      + '<tr><td style="padding:12px 22px 20px 22px;">'+metaHtml+'</td></tr>';
+    h += emCard(stripe, head);
+
+    /* ---- Section cards, same order as the site ---- */
     if((state.safety||'').trim()){
-      sections += card('Safety', '#47D7AC', '<div '+p+'>'+escapeHtml(state.safety)+'</div>');
+      h += emSection('teal', '01', 'Incidents, hazards, PPE reminders', 'Safety', '', emText(state.safety));
     }
     if((state.lab||'').trim()){
-      sections += card('Lab', '#99D6EA', '<div '+p+'>'+escapeHtml(state.lab)+'</div>');
+      h += emSection('sky', '02', 'Gravity readings, pH, QC results', 'Lab', '', emText(state.lab));
     }
     if((state.packaging||'').trim()){
-      sections += card('Packaging', '#FDAA63', '<div '+p+'>'+escapeHtml(state.packaging)+'</div>');
+      h += emSection('apricot', '03', "Today's packaging notes", 'Packaging', '', emText(state.packaging));
     }
     if(workloadLabel){
-      sections += card('Workload', '#47D7AC', '<div '+p+'>'+escapeHtml(workloadLabel)+'</div>');
+      h += emSection('teal', '04', 'Evening workload outlook', 'Workload', '', emText(workloadLabel));
     }
     if((state.production||'').trim()){
-      sections += card('Production / Planning', '#FFD637', '<div '+p+'>'+escapeHtml(state.production)+'</div>');
+      h += emSection('gold', '05', 'Production and planning notes', 'Production / Planning', '', emText(state.production));
     }
     if((state.maintenance||'').trim()){
-      sections += card('Maintenance', '#7566A0', '<div '+p+'>'+escapeHtml(state.maintenance)+'</div>');
+      h += emSection('purple', '06', 'Maintenance notes', 'Maintenance', '', emText(state.maintenance));
     }
     if((state.comments||'').trim()){
-      sections += card('Comments / issues — next 24 hrs', '#0B0B0C', '<div '+p+'>'+escapeHtml(state.comments)+'</div>');
+      h += emSection('black', '07', 'Next 24 hours', 'Comments / issues', '', emText(state.comments));
     }
     if(checkedTasks.length){
-      sections += card('Prioritized tasks — selected', '#99D6EA', taskItems);
+      h += emSection('sky', '08', 'Selected for this shift', 'Prioritized tasks', emCount(checkedTasks.length, 'task', 'tasks'),
+        emList(taskItems, EM.sky.ink));
     }
     if(presentAttendees.length){
-      sections += card('Attendance — present', '#FDAA63', attendanceItems);
+      h += emSection('apricot', '09', "Who's present", 'Attendance', emCount(presentAttendees.length, 'present', 'present'),
+        '<div>'+attendanceItems+'</div>');
     }
-    if(!sections){
-      sections = '<div '+muted+'>Nothing has been filled in yet.</div>';
+    if(!checkedTasks.length && !presentAttendees.length && !(state.safety||'').trim() && !(state.lab||'').trim()
+       && !(state.packaging||'').trim() && !workloadLabel && !(state.production||'').trim()
+       && !(state.maintenance||'').trim() && !(state.comments||'').trim()){
+      h += '<tr><td style="'+FONT+'padding:4px 0 16px 2px;font-size:14px;color:#9A978A;">Nothing has been filled in yet.</td></tr>';
     }
 
-    return ''
-      + '<div style="font-family:'+FONT+';max-width:600px;">'
-      + headerHtml
-      + metaHtml
-      + sections
-      + '</div>';
-    /* KPI section paused — restore a "KPI — Spec compliance" card here (see buildPrintSheet
-       for the pattern) to bring gauge results back into this export. */
+    /* ---- Footer ---- */
+    var now = new Date();
+    var gen = now.toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})+', '+now.toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'});
+    h += '<tr><td align="center" style="'+FONT+'padding:4px 0 8px 0;font-size:11.5px;color:#6B685D;line-height:1.6;"><b style="color:#000000;font-weight:600;">Balter Brewing</b> &middot; 13:30 Handover Meeting<br>Generated '+escapeHtml(gen)+'</td></tr>';
+    h += '</table></td></tr></table>';
+    return h;
   }
 
   document.getElementById('exportBtn').addEventListener('click', async function(){
